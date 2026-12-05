@@ -168,6 +168,65 @@ local function setup_mode_autocmds(bufnr)
   })
 end
 
+local REPAINT_DELAY_MS = 16
+
+---@param bufnr number
+---@return boolean
+local function has_non_ascii(bufnr)
+  for _, line in ipairs(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)) do
+    if line:find("[\128-\255]") then
+      return true
+    end
+  end
+  return false
+end
+
+--- Neovim's compositor blanks the visible half of a float's double-width
+--- character when the line beneath is redrawn from the character's right
+--- half, and the terminal then erases the whole character. Toggling
+--- 'winblend' is the cheapest way to make Neovim resend the whole float.
+--- Drop this once neovim/neovim#43107 is in every supported Neovim.
+---@param winid number
+local function repaint(winid)
+  local blend = vim.wo[winid].winblend
+  vim.wo[winid].winblend = blend == 100 and 99 or blend + 1
+  vim.cmd("redraw")
+  vim.wo[winid].winblend = blend
+  vim.cmd("redraw")
+end
+
+---@param bufnr number Prompt buffer number
+---@param console_bufnr number Console buffer number
+local function setup_console_repaint(bufnr, console_bufnr)
+  if vim.b[bufnr].aibo_prompt_repaint_console == console_bufnr then
+    return
+  end
+  vim.b[bufnr].aibo_prompt_repaint_console = console_bufnr
+
+  local pending = false
+  vim.api.nvim_buf_attach(console_bufnr, false, {
+    on_lines = function()
+      if not vim.api.nvim_buf_is_valid(bufnr) or vim.b[bufnr].aibo_prompt_repaint_console ~= console_bufnr then
+        return true
+      end
+      if pending then
+        return
+      end
+      pending = true
+      vim.defer_fn(function()
+        pending = false
+        if not vim.api.nvim_buf_is_valid(bufnr) then
+          return
+        end
+        local winid = vim.fn.bufwinid(bufnr)
+        if winid ~= -1 and has_non_ascii(bufnr) then
+          repaint(winid)
+        end
+      end, REPAINT_DELAY_MS)
+    end,
+  })
+end
+
 ---@param bufnr number Buffer number
 local function setup_mappings(bufnr)
   local aibo = require("aibo")
@@ -459,6 +518,7 @@ function M.open(console_winid, options)
   local initial_mode = (options and options.startinsert) and "insert" or "normal"
   apply_mode_style(winid, initial_mode)
   setup_mode_autocmds(bufnr)
+  setup_console_repaint(bufnr, console_info.bufnr)
   setup_mappings(bufnr)
   vim.bo[bufnr].buftype = "acwrite"
   vim.bo[bufnr].bufhidden = "hide"
