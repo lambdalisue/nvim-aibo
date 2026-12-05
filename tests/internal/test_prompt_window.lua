@@ -300,6 +300,87 @@ T["open calls buffer on_attach callback with correct info"] = function()
   package.loaded["aibo"] = nil
 end
 
+local function open_prompt_over_scratch_console()
+  local prompt = require("aibo.internal.prompt_window")
+  local console = require("aibo.internal.console_window")
+
+  local console_bufnr = vim.api.nvim_create_buf(false, true)
+  local console_winid = vim.api.nvim_open_win(console_bufnr, true, {
+    relative = "editor",
+    width = 80,
+    height = 24,
+    row = 0,
+    col = 0,
+  })
+  local original_get_info = console.get_info_by_winid
+  console.get_info_by_winid = function(winid)
+    return {
+      winid = winid,
+      bufnr = console_bufnr,
+      bufname = "aiboconsole://test//",
+      jobinfo = { cmd = "test", args = {}, job_id = -1 },
+    }
+  end
+  local result = prompt.open(console_winid)
+  console.get_info_by_winid = original_get_info
+
+  local cleanup = function()
+    if vim.api.nvim_win_is_valid(result.winid) then
+      vim.api.nvim_win_close(result.winid, true)
+    end
+    if vim.api.nvim_win_is_valid(console_winid) then
+      vim.api.nvim_win_close(console_winid, true)
+    end
+  end
+  return result, console_bufnr, cleanup
+end
+
+local function count_winblend_sets(winid)
+  local state = { count = 0 }
+  local id = vim.api.nvim_create_autocmd("OptionSet", {
+    pattern = "winblend",
+    callback = function()
+      if vim.api.nvim_get_current_win() == winid then
+        state.count = state.count + 1
+      end
+    end,
+  })
+  state.stop = function()
+    vim.api.nvim_del_autocmd(id)
+  end
+  return state
+end
+
+T["open repaints a prompt holding double-width text after console output"] = function()
+  local result, console_bufnr, cleanup = open_prompt_over_scratch_console()
+  vim.api.nvim_buf_set_lines(result.bufnr, 0, -1, false, { "日本語" })
+  local blend = vim.wo[result.winid].winblend
+  local sets = count_winblend_sets(result.winid)
+
+  vim.api.nvim_buf_set_lines(console_bufnr, 0, -1, false, { "output" })
+  vim.wait(500, function()
+    return sets.count >= 2
+  end)
+
+  sets.stop()
+  eq(sets.count >= 2, true)
+  eq(vim.wo[result.winid].winblend, blend)
+  cleanup()
+end
+
+T["open leaves an ASCII-only prompt alone after console output"] = function()
+  local result, console_bufnr, cleanup = open_prompt_over_scratch_console()
+  vim.api.nvim_buf_set_lines(result.bufnr, 0, -1, false, { "hello" })
+  local sets = count_winblend_sets(result.winid)
+
+  vim.api.nvim_buf_set_lines(console_bufnr, 0, -1, false, { "output" })
+  vim.wait(200)
+
+  sets.stop()
+  eq(sets.count, 0)
+  cleanup()
+end
+
 T["open calls tool on_attach callback with correct cmd"] = function()
   local aibo = require("aibo")
   local prompt = require("aibo.internal.prompt_window")
