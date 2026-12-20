@@ -36,7 +36,7 @@ The plugin creates a floating window interface with:
 
 Key features:
 - Cross-platform support for Neovim
-- Specialized support for AI assistants (Claude, Codex, Ollama)
+- Specialized support for AI assistants (Claude, Codex, Ollama, Rovo CLI)
 - Tool-specific key mappings and completions
 - Works with Gemini and other AI CLI tools
 - Also works with any interactive CLI tool (REPLs, database clients, etc.)
@@ -373,6 +373,7 @@ COMMANDS					*aibo-commands*
 		:Aibo codex --model claude-3.5-sonnet
 		:Aibo ollama run llama3
 		:Aibo ollama run qwen3:latest --verbose
+		:Aibo rovo run
 		:Aibo gemini
 
 		" Also works with any interactive CLI tool
@@ -399,7 +400,7 @@ COMMANDS					*aibo-commands*
 	The plugin provides comprehensive tab completion for some AI tools:
 
 	- Tool names: Press <Tab> after ":Aibo " to see available tools
-	- Subcommands: Complete subcommands (e.g., "run" for ollama)
+	- Subcommands: Complete subcommands (e.g., "run" for ollama and rovo)
 	- Arguments: Complete available flags and options
 	- Values: Complete predefined values (models, modes, etc.)
 	- Models: For ollama, auto-completes installed model names
@@ -407,12 +408,13 @@ COMMANDS					*aibo-commands*
 
 	Completion examples:
 >
-		:Aibo <Tab>                  " Shows: claude, codex, ollama
+		:Aibo <Tab>                  " Shows: claude, codex, ollama, rovo
 		:Aibo claude --<Tab>         " Shows all Claude arguments
 		:Aibo claude --model <Tab>   " Shows: sonnet, opus, haiku...
 		:Aibo ollama <Tab>           " Shows: run
 		:Aibo ollama run <Tab>       " Shows models and flags
 		:Aibo ollama run q<Tab>      " Completes to: qwen3:latest
+		:Aibo rovo run --re<Tab>     " Completes to: --restore
 		:Aibo codex --sandbox <Tab>  " Shows: none, read-only...
 <
 						*aibo-claude-arguments*
@@ -471,6 +473,19 @@ COMMANDS					*aibo-commands*
 	--think {level}       Enable thinking mode:
 	                      true, false, high, medium, low
 	--verbose             Show response timings
+
+						*aibo-rovo-arguments*
+	Rovo CLI Arguments~
+
+	Start the standalone Rovo CLI in interactive mode:
+>
+		:Aibo rovo run
+		:Aibo rovo run --restore
+<
+	Completion offers these options immediately after "run":
+	--config-file {path}  Specify a configuration path
+	--restore [id]        Resume a session (default: latest in workspace)
+	--worktree [name]     Run in a Git worktree
 
 
 						*:AiboSend*

@@ -4,6 +4,7 @@ local INTEGRATIONS = {
   claude = "aibo.integration.claude",
   codex = "aibo.integration.codex",
   ollama = "aibo.integration.ollama",
+  rovo = "aibo.integration.rovo",
 }
 
 -- Load integration module
@@ -31,11 +32,12 @@ function M.available_integrations()
   return vim.tbl_keys(INTEGRATIONS)
 end
 
----Check if claude command is available
+---Check if the tool's command is available
+---@param name string The integration name
 ---@return boolean
 function M.is_available(name)
   local module = M.get_module(name)
-  if module and module.check_health then
+  if module and module.is_available then
     return module.is_available()
   end
   return false
