@@ -26,6 +26,7 @@ Aibo (from Japanese "companion") is designed as your AI companion in Neovim, pro
   - Claude (with mode switching, verbose toggle, todo management)
   - Codex (with transcript view, navigation controls)
   - Ollama (with model completion, thinking mode)
+  - [Rovo CLI](https://community.atlassian.com/forums/discussion/3315222/introducing-rovo-cli-beta) (with interactive `run` command and option completion)
   - Works with Gemini and other AI CLI tools
 - **Also works with any interactive CLI tool**:
   - Programming REPLs (python, node, irb, ghci)
@@ -101,6 +102,8 @@ This opens a terminal console running the interactive CLI tool with a floating p
 :Aibo codex resume --last
 :Aibo ollama run llama3
 :Aibo ollama run qwen3:latest --verbose
+:Aibo rovo run
+:Aibo rovo run --restore
 :Aibo gemini
 
 " Also works with any interactive CLI tool
@@ -178,8 +181,8 @@ To close the session, use `:bdelete!` or `:bwipeout!` on the console buffer.
 
 The plugin provides comprehensive tab completion for all supported interactive CLI tools:
 
-- **Tool names**: Press `<Tab>` after `:Aibo ` to see available tools (claude, codex, ollama, or any custom tool)
-- **Subcommands**: For ollama, complete `run` subcommand
+- **Tool names**: Press `<Tab>` after `:Aibo ` to see available tools (claude, codex, ollama, rovo)
+- **Subcommands**: For ollama and rovo, complete the `run` subcommand
 - **Arguments**: Complete available flags and options for each tool
 - **Values**: Complete predefined values for arguments (models, modes, etc.)
 - **Models**: For ollama, automatically completes locally installed model names
@@ -188,12 +191,13 @@ The plugin provides comprehensive tab completion for all supported interactive C
 Examples:
 
 ```vim
-:Aibo <Tab>                     " Shows: claude, codex, ollama
+:Aibo <Tab>                     " Shows: claude, codex, ollama, rovo
 :Aibo claude --<Tab>            " Shows all Claude arguments
 :Aibo claude --model <Tab>      " Shows: sonnet, opus, haiku, etc.
 :Aibo ollama <Tab>              " Shows: run
 :Aibo ollama run <Tab>          " Shows installed models and flags
 :Aibo ollama run qwen<Tab>      " Completes to: qwen3:latest
+:Aibo rovo run <Tab>            " Shows: --config-file, --restore, --worktree
 :Aibo codex --sandbox <Tab>     " Shows: none, read-only, restricted, full
 ```
 

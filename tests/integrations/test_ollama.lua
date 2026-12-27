@@ -6,6 +6,7 @@ local T = helpers.new_set()
 -- Test Ollama is_available
 T["Ollama is_available"] = function()
   local ollama = require("aibo.integration.ollama")
+  local integration = require("aibo.internal.integration")
 
   -- Mock executable
   local original_executable = vim.fn.executable
@@ -17,12 +18,14 @@ T["Ollama is_available"] = function()
   end
 
   eq(ollama.is_available(), true)
+  eq(integration.is_available("ollama"), true)
 
   -- Test when not available
   vim.fn.executable = function()
     return 0
   end
   eq(ollama.is_available(), false)
+  eq(integration.is_available("ollama"), false)
 
   -- Restore
   vim.fn.executable = original_executable

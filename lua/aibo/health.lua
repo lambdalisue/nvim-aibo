@@ -69,6 +69,12 @@ function M.check()
       version_args = { "--version" },
       optional = true,
     },
+    {
+      name = "rovo",
+      desc = "Rovo CLI",
+      version_args = { "--version" },
+      optional = true,
+    },
   }
 
   local found_any = false
@@ -90,7 +96,7 @@ function M.check()
 
   if not found_any then
     warn("No AI agent CLI tools found. Install at least one AI agent CLI to use this plugin.")
-    info("Supported agents: claude, codex, ollama")
+    info("Supported agents: claude, codex, ollama, rovo")
   end
 
   -- Check live "/" completion sources (each probes the agent directly, or
