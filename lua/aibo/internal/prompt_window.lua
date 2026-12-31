@@ -185,7 +185,7 @@ end
 --- character when the line beneath is redrawn from the character's right
 --- half, and the terminal then erases the whole character. Toggling
 --- 'winblend' is the cheapest way to make Neovim resend the whole float.
---- Drop this once neovim/neovim#43107 is in every supported Neovim.
+--- Drop this once support for Neovim older than 0.13 ends.
 ---@param winid number
 local function repaint(winid)
   local blend = vim.wo[winid].winblend
@@ -518,7 +518,10 @@ function M.open(console_winid, options)
   local initial_mode = (options and options.startinsert) and "insert" or "normal"
   apply_mode_style(winid, initial_mode)
   setup_mode_autocmds(bufnr)
-  setup_console_repaint(bufnr, console_info.bufnr)
+  -- Neovim 0.13 already includes neovim/neovim#43107, and the repaint itself flickers.
+  if vim.fn.has("nvim-0.13") == 0 then
+    setup_console_repaint(bufnr, console_info.bufnr)
+  end
   setup_mappings(bufnr)
   vim.bo[bufnr].buftype = "acwrite"
   vim.bo[bufnr].bufhidden = "hide"
