@@ -300,7 +300,8 @@ T["open calls buffer on_attach callback with correct info"] = function()
   package.loaded["aibo"] = nil
 end
 
-local function open_prompt_over_scratch_console()
+---@param nvim_0_13 0|1 What `has("nvim-0.13")` reports while the prompt opens
+local function open_prompt_over_scratch_console(nvim_0_13)
   local prompt = require("aibo.internal.prompt_window")
   local console = require("aibo.internal.console_window")
 
@@ -321,8 +322,19 @@ local function open_prompt_over_scratch_console()
       jobinfo = { cmd = "test", args = {}, job_id = -1 },
     }
   end
-  local result = prompt.open(console_winid)
+  local original_has = vim.fn.has
+  vim.fn.has = function(feature)
+    if feature == "nvim-0.13" then
+      return nvim_0_13
+    end
+    return original_has(feature)
+  end
+  local ok, result = pcall(prompt.open, console_winid)
+  vim.fn.has = original_has
   console.get_info_by_winid = original_get_info
+  if not ok then
+    error(result, 0)
+  end
 
   local cleanup = function()
     if vim.api.nvim_win_is_valid(result.winid) then
@@ -351,8 +363,8 @@ local function count_winblend_sets(winid)
   return state
 end
 
-T["open repaints a prompt holding double-width text after console output"] = function()
-  local result, console_bufnr, cleanup = open_prompt_over_scratch_console()
+T["open repaints a prompt holding double-width text after console output before Neovim 0.13"] = function()
+  local result, console_bufnr, cleanup = open_prompt_over_scratch_console(0)
   vim.api.nvim_buf_set_lines(result.bufnr, 0, -1, false, { "日本語" })
   local blend = vim.wo[result.winid].winblend
   local sets = count_winblend_sets(result.winid)
@@ -368,9 +380,22 @@ T["open repaints a prompt holding double-width text after console output"] = fun
   cleanup()
 end
 
-T["open leaves an ASCII-only prompt alone after console output"] = function()
-  local result, console_bufnr, cleanup = open_prompt_over_scratch_console()
+T["open leaves an ASCII-only prompt alone after console output before Neovim 0.13"] = function()
+  local result, console_bufnr, cleanup = open_prompt_over_scratch_console(0)
   vim.api.nvim_buf_set_lines(result.bufnr, 0, -1, false, { "hello" })
+  local sets = count_winblend_sets(result.winid)
+
+  vim.api.nvim_buf_set_lines(console_bufnr, 0, -1, false, { "output" })
+  vim.wait(200)
+
+  sets.stop()
+  eq(sets.count, 0)
+  cleanup()
+end
+
+T["open leaves a prompt holding double-width text alone after console output since Neovim 0.13"] = function()
+  local result, console_bufnr, cleanup = open_prompt_over_scratch_console(1)
+  vim.api.nvim_buf_set_lines(result.bufnr, 0, -1, false, { "日本語" })
   local sets = count_winblend_sets(result.winid)
 
   vim.api.nvim_buf_set_lines(console_bufnr, 0, -1, false, { "output" })
