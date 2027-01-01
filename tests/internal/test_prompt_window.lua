@@ -329,9 +329,12 @@ local function open_prompt_over_scratch_console(nvim_0_13)
     end
     return original_has(feature)
   end
-  local result = prompt.open(console_winid)
+  local ok, result = pcall(prompt.open, console_winid)
   vim.fn.has = original_has
   console.get_info_by_winid = original_get_info
+  if not ok then
+    error(result, 0)
+  end
 
   local cleanup = function()
     if vim.api.nvim_win_is_valid(result.winid) then
